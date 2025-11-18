@@ -1,12 +1,12 @@
 ###########################################################
 # Dockerfile that sets up a Risk of Rain 2 server
 ###########################################################
-FROM steamcmd/steamcmd:ubuntu-20
+FROM steamcmd/steamcmd:ubuntu-24
 
 LABEL authors="Fabio Nicolini <fabionicolini48@gmail.com>, Manuel Rota <manuel.rota@protonmail.ch>, Antonio Vivace <antonio@avivace.com>"
 
 ARG WINE_REL="stable"
-ARG WINE_VER="7.0.0.0~focal-1"
+ARG WINE_VER="10.0"
 
 ENV STEAMCMD /usr/bin/steamcmd
 ENV STEAMAPPID 1180760
@@ -36,20 +36,11 @@ RUN set -x \
         wget \
         software-properties-common \
         gnupg2 \
-    && wget -O - https://dl.winehq.org/wine-builds/winehq.key | apt-key add - \
-    && apt-add-repository 'deb https://dl.winehq.org/wine-builds/ubuntu/ focal main' \
+    && mkdir -pm755 /etc/apt/keyrings\
+    && wget -O - https://dl.winehq.org/wine-builds/winehq.key | gpg --dearmor -o /etc/apt/keyrings/winehq-archive.key -\
+    && wget -NP /etc/apt/sources.list.d/ https://dl.winehq.org/wine-builds/ubuntu/dists/noble/winehq-noble.sources \
     && apt-get update \
-    && apt-get install -y --no-install-recommends --no-install-suggests \
-        xauth \
-        gettext \
-        winbind \
-        xvfb \
-        lib32gcc1 \
-    && apt-get install -y --install-recommends --no-install-suggests \
-        winehq-${WINE_REL}=${WINE_VER} \
-        wine-${WINE_REL}=${WINE_VER} \
-        wine-${WINE_REL}-amd64=${WINE_VER} \
-        wine-${WINE_REL}-i386=${WINE_VER} \
+    && apt-get install -y --install-recommends --no-install-suggests winehq-stable\
     && mkdir -p "${STEAMAPPDIR}" \
     && "${STEAMCMD}" +force_install_dir /home/steam/steamworks_sdk +login anonymous \
         +@sSteamCmdForcePlatformType windows +app_update 1007 +quit \
@@ -64,7 +55,7 @@ RUN set -x \
 
 COPY entry.sh ${STEAMAPPDIR}/entry.sh
 COPY default_config.cfg ${STEAMAPPDIR}/default_config.cfg
-
+RUN chmod 777 -R ${STEAMAPPDIR}
 WORKDIR ${STEAMAPPDIR}
 
 # Check for message to see if server is ready
